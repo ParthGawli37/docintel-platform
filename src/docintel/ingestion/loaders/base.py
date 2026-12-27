@@ -37,11 +37,14 @@ class LoaderPlugin(ABC):
     """True for loaders that operate on web URLs rather than local files."""
 
     def can_load(self, source: str | Path) -> bool:
-        if self.handles_urls and isinstance(source, str):
+        # If the source is a string, first check whether it looks like a URL.
+        if isinstance(source, str):
             parsed = urlparse(source)
             if parsed.scheme in ("http", "https"):
-                return True
-        if isinstance(source, Path) or (isinstance(source, str) and not self.handles_urls):
+                # Only loaders that explicitly handle URLs may accept it.
+                return self.handles_urls
+        # At this point the source is either a Path object or a non‑URL string.
+        if isinstance(source, Path) or isinstance(source, str):
             suffix = Path(str(source)).suffix.lower()
             return suffix in self.supported_extensions
         return False
