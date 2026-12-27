@@ -42,10 +42,11 @@ StreamingResponse (SSE) with inline citations
 
 Every arrow above is a `Protocol` defined in `core/interfaces.py`.
 Business logic (the pipeline, the indexer, the retriever) depends only
-on these protocols — concrete providers (NVIDIA, Qdrant, Tesseract) are
-wired together in exactly one place: `api/container.py` (the composition
-root). Swapping any provider means writing one new class and changing
-one line in that file.
+on these protocols — concrete providers (NVIDIA, Qdrant) are
+wired together in one place: `api/container.py` (the composition root).
+Swapping one of those providers means writing one new class and changing
+one line in that file. The exception is OCR: the image loader creates the
+Tesseract provider itself (`ingestion/loaders/image_ocr_loader.py`).
 
 ### Directory layout
 
@@ -74,8 +75,8 @@ src/docintel/
 
 - **Protocol-first**: every swappable component (loader, chunker, embedder,
   vector store, reranker, LLM, OCR provider) is a `typing.Protocol` in
-  `core/interfaces.py`. Nothing outside `api/container.py` imports a
-  concrete provider class.
+  `core/interfaces.py`. Apart from the image loader, which imports the
+  Tesseract provider, only `api/container.py` imports concrete providers.
 - **Staged, immutable ingestion pipeline**: `RawDocument` (extraction-only,
   no hashing) → `ProcessedDocument` (cleaned/normalized, hash computed
   here) → `ChunkedDocument`. Loaders never hash or clean; the processing
@@ -100,7 +101,14 @@ src/docintel/
 
 ## Setup
 
+You need Python 3.12 or newer and, for images,
+[Tesseract OCR](https://tesseract-ocr.github.io/tessdoc/Installation.html)
+(`sudo apt install tesseract-ocr` on Ubuntu or Debian). The Docker image
+already includes Tesseract. Without it, the OCR tests fail.
+
 ```bash
+git clone https://github.com/ParthGawli37/docintel-platform.git
+cd docintel-platform
 cp .env.example .env
 # Fill in the TODO(user) markers: NVIDIA_API_KEY, NVIDIA_GENERATION_MODEL,
 # NVIDIA_EMBEDDING_MODEL, NVIDIA_EMBEDDING_DIMENSIONS.
@@ -179,8 +187,7 @@ print(report.mean_recall_at_k, report.mean_reciprocal_rank)
 
 ## Testing notes
 
-This sandbox's network allowlist includes PyPI/npm/GitHub but not
-`api.nvidia.com` or a live Qdrant server. Consequently:
+The tests need no NVIDIA key and no running Qdrant server:
 
 - **Qdrant** is tested against `AsyncQdrantClient(location=":memory:")` —
   a real, fully-functional Qdrant instance with no server process
