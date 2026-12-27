@@ -158,7 +158,10 @@ class IncrementalIndexer:
 
         if any_changed:
             for callback in self._invalidate_callbacks:
-                callback(knowledge_base_id)
+                try:
+                    callback(knowledge_base_id)
+                except Exception as exc:  # noqa: BLE001
+                    logger.error("invalidate_callback_failed", callback=callback, error=str(exc))
 
         return IndexingResult(source=source_str, skipped=not any_changed, chunk_count=total_chunks)
 
