@@ -22,7 +22,7 @@ _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 def estimate_token_count(text: str) -> int:
     """Rough approximation: ~0.75 tokens per word for English-like text."""
     word_count = len(_WORD_RE.findall(text))
-    return max(1, round(word_count / 0.75)) if word_count else 0
+    return max(1, round(word_count * 0.75)) if word_count else 0
 
 
 def split_paragraphs(text: str) -> list[str]:
