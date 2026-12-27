@@ -22,7 +22,7 @@ class DefaultCitationBuilder:
     def build(self, results: list[SearchResult]) -> list[Citation]:
         citations = []
         for result in results:
-            content = result.chunk.content.strip()
+            content = result.chunk.content
             excerpt = (
                 content[: self._excerpt_length].rstrip() + "..."
                 if len(content) > self._excerpt_length
